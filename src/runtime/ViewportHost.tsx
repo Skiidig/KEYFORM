@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { FallbackFrame } from '../components/ui/FallbackFrame';
 import { ResponsiveImage } from '../components/ui/ResponsiveImage';
 import { stageVisibilityThreshold } from './capabilities';
 import type { ViewportLifecycle } from './viewportLifecycle';
@@ -33,6 +34,7 @@ export function ViewportHost<K extends ViewportStationId>({
   const lastReset = useRef(resetTrigger);
   const [mode, setMode] = useState<ViewportMode>('static-fallback');
   const [message, setMessage] = useState('');
+  const [failedShot, setFailedShot] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     latestState.current = state;
@@ -105,15 +107,20 @@ export function ViewportHost<K extends ViewportStationId>({
     >
       <div ref={slot} className="kf-viewport-host__canvas-slot" aria-hidden={!interactive} />
       <div className="kf-viewport-host__photo" aria-hidden={interactive || undefined}>
-        <ResponsiveImage
-          key={fallback.shotId}
-          shotId={fallback.shotId}
-          sizes={fallback.sizes}
-          alt={fallback.alt}
-          className={`kf-viewport-host__img ${imgClassName}`.trim()}
-          style={imgStyle}
-          priority={priority}
-        />
+        {failedShot === fallback.shotId ? (
+          <FallbackFrame shotId={fallback.shotId} simulateError />
+        ) : (
+          <ResponsiveImage
+            key={fallback.shotId}
+            shotId={fallback.shotId}
+            sizes={fallback.sizes}
+            alt={fallback.alt}
+            className={`kf-viewport-host__img ${imgClassName}`.trim()}
+            style={imgStyle}
+            priority={priority}
+            onError={() => setFailedShot(fallback.shotId)}
+          />
+        )}
       </div>
       {children}
       <div className="kf-viewport-host__controls">

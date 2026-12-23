@@ -81,7 +81,6 @@ export const SwitchLabAudioPanel: React.FC<SwitchLabAudioPanelProps> = ({
       engineRef.current = null;
     };
     // Mount once per explicit activation; profile changes sync in the effect below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

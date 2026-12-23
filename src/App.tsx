@@ -8,6 +8,7 @@ import { SwitchLab } from './components/sections/SwitchLab';
 import { BuildStudio } from './components/sections/BuildStudio';
 import { MaterialLibrary } from './components/sections/MaterialLibrary';
 import { ClosingStatement } from './components/sections/ClosingStatement';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
 const DesignSystemPreview = lazy(() =>
   import('./views/DesignSystemPreview').then((mod) => ({
@@ -55,24 +56,26 @@ export const App: React.FC = () => {
 
       <HeaderNav activeView={activeView} onChangeView={handleChangeView} />
 
-      <main id="main-content">
+      <main id="main-content" tabIndex={-1}>
         {activeView === 'design-system' ? (
-          <Suspense
-            fallback={
-              <section className="kf-section env-after-hours">
-                <div className="kf-container">
-                  <p className="kf-micro">Loading Design System & Brand Lab…</p>
-                </div>
-              </section>
-            }
-          >
-            <DesignSystemPreview
-              onBackToPrototype={() => {
-                handleChangeView('prototype');
-                window.scrollTo({ top: 0 });
-              }}
-            />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense
+              fallback={
+                <section className="kf-section env-after-hours">
+                  <div className="kf-container">
+                    <p className="kf-micro">Loading Design System & Brand Lab…</p>
+                  </div>
+                </section>
+              }
+            >
+              <DesignSystemPreview
+                onBackToPrototype={() => {
+                  handleChangeView('prototype');
+                  window.scrollTo({ top: 0 });
+                }}
+              />
+            </Suspense>
+          </ErrorBoundary>
         ) : (
           <>
             <HeroSection />
@@ -86,16 +89,18 @@ export const App: React.FC = () => {
             />
             <MaterialLibrary />
             <BuildStudio config={buildConfig} onChangeConfig={setBuildConfig} />
-            <ClosingStatement
-              config={buildConfig}
-              onOpenDesignSystem={() => {
-                handleChangeView('design-system');
-                window.scrollTo({ top: 0 });
-              }}
-            />
           </>
         )}
       </main>
+      {activeView !== 'design-system' && (
+        <ClosingStatement
+          config={buildConfig}
+          onOpenDesignSystem={() => {
+            handleChangeView('design-system');
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      )}
     </>
   );
 };

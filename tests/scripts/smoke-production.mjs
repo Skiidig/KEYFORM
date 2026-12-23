@@ -90,10 +90,13 @@ try {
   const consoleErrors = [];
   const networkErrors = [];
   const requests = new Map();
+  let faultPhase = false;
+  const faultErrors = [];
+  const recordFailure = (message) => (faultPhase ? faultErrors : consoleErrors).push(message);
   on('Runtime.consoleAPICalled', ({type, args}) => {
-    if (type === 'error') consoleErrors.push(args.map((arg) => arg.value ?? arg.description).join(' '));
+    if (type === 'error') recordFailure(args.map((arg) => arg.value ?? arg.description).join(' '));
   });
-  on('Runtime.exceptionThrown', ({exceptionDetails}) => consoleErrors.push(exceptionDetails.exception?.description ?? exceptionDetails.text));
+  on('Runtime.exceptionThrown', ({exceptionDetails}) => recordFailure(exceptionDetails.exception?.description ?? exceptionDetails.text));
   on('Network.requestWillBeSent', ({requestId, request, type, loaderId}) => {
     if (request.url.startsWith('http')) requests.set(requestId, { url: request.url, type, loaderId });
   });
@@ -101,7 +104,7 @@ try {
     const row = requests.get(requestId);
     if (!row) return;
     Object.assign(row, { status: response.status, mimeType: response.mimeType });
-    if (response.status >= 400) networkErrors.push(row.url + ' HTTP ' + response.status);
+    if (response.status >= 400) recordFailure(row.url + ' HTTP ' + response.status);
   });
   on('Network.loadingFinished', ({requestId, encodedDataLength}) => {
     const row = requests.get(requestId);
@@ -110,8 +113,33 @@ try {
   on('Network.loadingFailed', ({requestId, canceled, errorText}) => {
     const row = requests.get(requestId);
     if (row) row.canceled = Boolean(canceled);
-    if (row && !canceled) networkErrors.push(row.url + ' ' + errorText);
+    if (row && !canceled) recordFailure(row.url + ' ' + errorText);
   });
+
+  let fetchAction = '';
+  const pausedFetch = [];
+  on('Fetch.requestPaused', ({requestId}) => {
+    if (fetchAction === 'fail') {
+      void send('Fetch.fulfillRequest', {
+        requestId,
+        responseCode: 404,
+        responseHeaders: [{ name: 'Content-Type', value: 'text/plain' }],
+        body: Buffer.from('Not found').toString('base64'),
+      });
+    } else if (fetchAction === 'hold') {
+      pausedFetch.push(requestId);
+    } else {
+      void send('Fetch.continueRequest', { requestId });
+    }
+  });
+  const enableFetch = async (urlPattern, action) => {
+    fetchAction = action;
+    await send('Fetch.enable', { patterns: [{ urlPattern }] });
+  };
+  const disableFetch = async () => {
+    await send('Fetch.disable');
+    fetchAction = '';
+  };
 
   const navigate = async () => {
     const result = await send('Page.navigate', { url: url.href });
@@ -145,7 +173,12 @@ try {
       heroRailValueFont: getComputedStyle(rail).fontFamily.split(',')[0].replace(/['"]/g, ''),
       heroRailFinish: document.querySelector('.kf-hero__rail-finish').textContent.trim(),
       hero: new URL(img.currentSrc).pathname,
-      sections: Array.from(document.querySelectorAll('main > section, main > footer'), (el) => el.id),
+      sections: Array.from(document.querySelectorAll('main > section'), (el) => el.id),
+      mainTabIndex: document.querySelector('main').getAttribute('tabindex'),
+      footerInsideMain: Boolean(document.querySelector('main footer')),
+      footerFollowsMain: document.querySelector('main').nextElementSibling === document.getElementById('closing'),
+      footerGap: Math.round(document.getElementById('closing').getBoundingClientRect().top - document.querySelector('main').getBoundingClientRect().bottom),
+      footerVisible: document.getElementById('closing').getBoundingClientRect().height > 0,
       lazyImages: document.querySelectorAll('img[loading="lazy"]').length,
       canvases: document.querySelectorAll('canvas').length,
     };
@@ -174,7 +207,12 @@ try {
     if (width < 768) assert.ok(Math.abs(layout.heroRatio - 1) < 0.02, name);
     else assert.equal(layout.heroObjectFit, 'cover', name);
     assert.ok(layout.hero.includes(expected) && layout.hero.endsWith('.avif'), layout.hero);
-    assert.deepEqual(layout.sections, ['hero', 'engineering', 'anatomy', 'switch-lab', 'materials', 'build-studio', 'closing']);
+    assert.deepEqual(layout.sections, ['hero', 'engineering', 'anatomy', 'switch-lab', 'materials', 'build-studio']);
+    assert.equal(layout.mainTabIndex, '-1', name);
+    assert.equal(layout.footerInsideMain, false, name);
+    assert.ok(layout.footerFollowsMain, name);
+    assert.ok(Math.abs(layout.footerGap) <= 1, name + ' closing footer flow gap');
+    assert.ok(layout.footerVisible, name);
     assert.equal(layout.canvases, 0);
     assert.ok(layout.lazyImages > 0);
     const network = [...requests.values()].filter((row) => row.loaderId === loaderId);
@@ -300,7 +338,117 @@ try {
   assert.deepEqual(consoleErrors, []);
   assert.deepEqual(networkErrors, []);
 
-  const summary = { url: url.href, viewports, fallback, interactive, reducedMotion, consoleErrors, networkErrors };
+  // --- Hardening assertions: fallback frames, lazy placeholders, error boundaries ---
+  await device(dimensions[0]);
+
+  // Static image 404 renders FallbackFrame instead of failing silently.
+  faultPhase = true;
+  await enableFetch('*A06a-switch-linear45*', 'fail');
+  await navigate();
+  await evaluate(() => document.getElementById('switch-lab').scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await waitFor(() => evaluate(() => Boolean(document.querySelector('[data-kf-viewport="switch-lab"] .kf-media-frame__fallback'))), 'static image FallbackFrame');
+  const imageFallback = await evaluate(() => {
+    const host = document.querySelector('[data-kf-viewport="switch-lab"]');
+    const fallback = host.querySelector('.kf-media-frame__fallback');
+    const stage = document.querySelector('#switch-lab .kf-switch-lab__stage');
+    return {
+      text: fallback?.textContent?.replace(/\s+/g, ' ').trim(),
+      visible: Boolean(fallback && fallback.getBoundingClientRect().height > 0),
+      hasImg: Boolean(host.querySelector('.kf-viewport-host__img')),
+      stageHeight: Math.round(stage.getBoundingClientRect().height),
+      hostHeight: Math.round(host.getBoundingClientRect().height),
+    };
+  });
+  assert.ok(imageFallback.visible, JSON.stringify(imageFallback));
+  assert.match(imageFallback.text, /Media Unavailable/);
+  assert.equal(imageFallback.hasImg, false);
+  assert.ok(Math.abs(imageFallback.hostHeight - imageFallback.stageHeight) <= 4, JSON.stringify(imageFallback));
+  await disableFetch();
+  faultPhase = false;
+
+  // Held lazy interaction chunk renders the non-null curve placeholder at reserved height.
+  await enableFetch('*SwitchLabInteractive*', 'hold');
+  await navigate();
+  await evaluate(() => document.getElementById('switch-lab').scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await waitFor(() => pausedFetch.length > 0, 'held SwitchLabInteractive chunk');
+  await delay(100);
+  const curvePlaceholder = await evaluate(() => {
+    const body = document.querySelector('.kf-switch-details__body');
+    const placeholder = body.querySelector('.kf-curve-card--placeholder');
+    const footer = document.querySelector('.kf-switch-lab__footer');
+    const rect = placeholder?.getBoundingClientRect();
+    return {
+      present: Boolean(placeholder),
+      height: rect ? Math.round(rect.height) : 0,
+      bodyHeight: Math.round(body.getBoundingClientRect().height),
+      footerTop: footer ? Math.round(footer.getBoundingClientRect().top + scrollY) : 0,
+      hasCurve: Boolean(body.querySelector('.kf-curve-card:not(.kf-curve-card--placeholder)')),
+    };
+  });
+  assert.ok(curvePlaceholder.present, JSON.stringify(curvePlaceholder));
+  assert.ok(curvePlaceholder.height >= 150, JSON.stringify(curvePlaceholder));
+  assert.equal(curvePlaceholder.hasCurve, false);
+  const footerTopBefore = curvePlaceholder.footerTop;
+  for (const requestId of pausedFetch.splice(0)) await send('Fetch.continueRequest', { requestId });
+  await disableFetch();
+  await waitFor(() => evaluate(() => Boolean(document.querySelector('.kf-switch-details__body .kf-curve-card:not(.kf-curve-card--placeholder)'))), 'loaded force curve');
+  await delay(100);
+  const curveLoaded = await evaluate(() => ({
+    footerTop: Math.round(document.querySelector('.kf-switch-lab__footer').getBoundingClientRect().top + scrollY),
+    cardHeight: Math.round(document.querySelector('.kf-curve-card:not(.kf-curve-card--placeholder)').getBoundingClientRect().height),
+    bodyHeight: Math.round(document.querySelector('.kf-switch-details__body').getBoundingClientRect().height),
+  }));
+  assert.ok(Math.abs(curveLoaded.footerTop - footerTopBefore) <= 1, JSON.stringify({ footerTopBefore, curveLoaded }));
+  assert.ok(curvePlaceholder.bodyHeight <= curveLoaded.bodyHeight, JSON.stringify({ curvePlaceholder, curveLoaded }));
+
+  // Error boundary around the lazy Design System root shows recovery UI and reload recovers.
+  await enableFetch('*DesignSystemPreview*', 'fail');
+  await navigate();
+  faultPhase = true;
+  await evaluate(() => { location.hash = '/design-system'; });
+  await waitFor(() => evaluate(() => Boolean(document.querySelector('[role="alert"]'))), 'design-system error boundary');
+  const boundary = await evaluate(() => {
+    const alert = document.querySelector('[role="alert"]');
+    return {
+      text: alert?.textContent?.replace(/\s+/g, ' ').trim(),
+      button: alert?.querySelector('button')?.textContent?.trim(),
+      header: Boolean(document.querySelector('header')),
+    };
+  });
+  assert.match(boundary.text, /could not be displayed/i, JSON.stringify(boundary));
+  assert.ok(boundary.button && /reload|retry/i.test(boundary.button), JSON.stringify(boundary));
+  assert.ok(boundary.header);
+  await disableFetch();
+  faultPhase = false;
+  await evaluate(() => document.querySelector('[role="alert"] button').click());
+  await waitFor(() => evaluate(() => document.querySelector('main h1')?.textContent.includes('Design System & Brand Lab')), 'error boundary reload recovery');
+
+  // Error boundary around the lazy Switch Lab roots isolates chunk failure from the rest of the page.
+  await enableFetch('*SwitchLabInteractive*', 'fail');
+  await navigate();
+  faultPhase = true;
+  await evaluate(() => document.getElementById('switch-lab').scrollIntoView({ behavior: 'instant', block: 'center' }));
+  await waitFor(() => evaluate(() => Boolean(document.querySelector('#switch-lab [role="alert"]'))), 'switch-lab error boundary');
+  const labBoundary = await evaluate(() => {
+    const alerts = Array.from(document.querySelectorAll('#switch-lab [role="alert"]'));
+    return {
+      count: alerts.length,
+      texts: alerts.map((el) => el.textContent.replace(/\s+/g, ' ').trim()),
+      buttons: alerts.map((el) => el.querySelector('button')?.textContent?.trim()),
+      heroIntact: Boolean(document.querySelector('#hero')),
+      headerIntact: Boolean(document.querySelector('header')),
+    };
+  });
+  assert.ok(labBoundary.count >= 1, JSON.stringify(labBoundary));
+  assert.ok(labBoundary.texts.every((t) => /could not be displayed/i.test(t)), JSON.stringify(labBoundary));
+  assert.ok(labBoundary.buttons.every((b) => b && /reload|retry/i.test(b)), JSON.stringify(labBoundary));
+  assert.ok(labBoundary.heroIntact && labBoundary.headerIntact, JSON.stringify(labBoundary));
+  await disableFetch();
+  faultPhase = false;
+  assert.deepEqual(consoleErrors, []);
+  assert.deepEqual(networkErrors, []);
+
+  const summary = { url: url.href, viewports, fallback, interactive, reducedMotion, consoleErrors, networkErrors, faultErrors };
   await writeFile(join(out, 'browser.json'), JSON.stringify(summary, null, 2) + '\n');
   console.log('Verified six responsive viewports, static-first network traces, design system, and Build Studio behavior.');
   console.log('Hero / all initial image transfer in bytes (CDP wire counts):');

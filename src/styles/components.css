@@ -617,6 +617,28 @@
   color: var(--env-muted);
 }
 
+.kf-viewport-host__photo > figure,
+.kf-viewport-host__photo .kf-media-frame {
+  width: 100%;
+  height: 100%;
+}
+
+.kf-viewport-host__photo .kf-media-frame__fallback {
+  height: 100%;
+  min-height: 0;
+}
+
+.kf-error-boundary {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 16px;
+}
+
+.kf-error-boundary p {
+  margin: 0;
+}
+
 .kf-media-caption {
   display: flex;
   flex-wrap: wrap;
@@ -1853,6 +1875,10 @@
   background: var(--kf-obsidian);
   border: 1px solid rgba(242, 241, 235, 0.14);
   border-radius: var(--kf-radius-sm);
+}
+
+.kf-curve-card--placeholder {
+  min-height: 260px;
 }
 
 .kf-curve-card__head {

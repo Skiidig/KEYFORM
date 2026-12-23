@@ -10,6 +10,7 @@ import type {
   ViewportMode,
 } from '../../runtime/types';
 import { Button } from '../ui/Button';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import type { SwitchCurveDomRefs, SwitchTravelController } from './SwitchLabInteractive';
 
@@ -197,25 +198,27 @@ export const SwitchLab: React.FC<SwitchLabProps> = ({
                 </div>
 
                 {controlsReady ? (
-                  <Suspense
-                    fallback={
-                      <div
-                        className="kf-switch-lab__slot"
-                        aria-busy="true"
-                        aria-label="Loading interaction controls"
+                  <ErrorBoundary>
+                    <Suspense
+                      fallback={
+                        <div
+                          className="kf-switch-lab__slot"
+                          aria-busy="true"
+                          aria-label="Loading interaction controls"
+                        />
+                      }
+                    >
+                      <SwitchLabInteractive
+                        activeSwitch={activeSwitch}
+                        interactive={interactive}
+                        isPressed={isPressed}
+                        onPressChange={setIsPressed}
+                        onEnsureAssembled={ensureAssembled}
+                        controllerRef={controllerRef}
+                        curveDomRef={curveDomRef}
                       />
-                    }
-                  >
-                    <SwitchLabInteractive
-                      activeSwitch={activeSwitch}
-                      interactive={interactive}
-                      isPressed={isPressed}
-                      onPressChange={setIsPressed}
-                      onEnsureAssembled={ensureAssembled}
-                      controllerRef={controllerRef}
-                      curveDomRef={curveDomRef}
-                    />
-                  </Suspense>
+                    </Suspense>
+                  </ErrorBoundary>
                 ) : (
                   <div className="kf-switch-lab__slot">
                     <Button variant="secondary" compact onClick={() => setControlsReady(true)}>
@@ -266,9 +269,21 @@ export const SwitchLab: React.FC<SwitchLabProps> = ({
                 </h4>
                 <div className="kf-switch-details__body">
                   {controlsReady && (
-                    <Suspense fallback={null}>
-                      <SwitchLabCurve activeSwitch={activeSwitch} curveDomRef={curveDomRef} />
-                    </Suspense>
+                    <ErrorBoundary>
+                      <Suspense
+                        fallback={
+                          <div
+                            className="kf-switch-curve-slot"
+                            aria-busy="true"
+                            aria-label="Loading force-travel curve"
+                          >
+                            <div className="kf-curve-card kf-curve-card--placeholder" />
+                          </div>
+                        }
+                      >
+                        <SwitchLabCurve activeSwitch={activeSwitch} curveDomRef={curveDomRef} />
+                      </Suspense>
+                    </ErrorBoundary>
                   )}
                 </div>
               </section>

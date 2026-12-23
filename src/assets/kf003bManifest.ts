@@ -15,27 +15,15 @@
 
 export type ShotId =
   | 'A01'
-  | 'A02'
   | 'A03'
-  | 'A04a'
-  | 'A04b'
-  | 'A04c'
   | 'A05'
   | 'A06a'
   | 'A06b'
   | 'A06c'
-  | 'A07a'
-  | 'A07b'
-  | 'A07c'
-  | 'A07d'
   | 'A08'
   | 'B01'
   | 'B02'
   | 'B03'
-  | 'H02'
-  | 'C02'
-  | 'C02Mobile'
-  | 'OR01'
   | 'OR04'
   | 'OR05'
   | 'OR07'
@@ -65,7 +53,6 @@ export interface ProductionAsset {
 }
 
 const BASE = '/media/kf003b';
-const ART_002A_BASE = '/media/kf-art-002a';
 const OWNER_BASE = '/media/kf-008a';
 
 const mkVariants = (
@@ -109,28 +96,6 @@ export const KF003B_ASSETS: Record<ShotId, ProductionAsset> = {
     ],
     fallbackSrc: `${BASE}/webp/A01-desktop-hero-1600w.webp`,
   },
-  A02: {
-    shotId: 'A02',
-    intrinsicWidth: 800,
-    intrinsicHeight: 800,
-    defaultAlt:
-      'KEYFORM KF—01 dark After Hours square composition framing the complete Forest anodized 6063 aluminium keyboard with uniform Charcoal PBT keycaps and knurled rotary encoder',
-    variants: [
-      {
-        width: 800,
-        height: 800,
-        avif: `${BASE}/avif/A02-mobile-hero-800w.avif`,
-        webp: `${BASE}/webp/A02-mobile-hero-800w.webp`,
-      },
-      {
-        width: 1280,
-        height: 1280,
-        avif: `${BASE}/avif/A02-mobile-hero-1280w.avif`,
-        webp: `${BASE}/webp/A02-mobile-hero-1280w.webp`,
-      },
-    ],
-    fallbackSrc: `${BASE}/webp/A02-mobile-hero-800w.webp`,
-  },
   A03: {
     shotId: 'A03',
     intrinsicWidth: 1200,
@@ -152,72 +117,6 @@ export const KF003B_ASSETS: Record<ShotId, ProductionAsset> = {
       },
     ],
     fallbackSrc: `${BASE}/webp/A03-form-function-forest-1200w.webp`,
-  },
-  A04a: {
-    shotId: 'A04a',
-    intrinsicWidth: 960,
-    intrinsicHeight: 720,
-    defaultAlt:
-      'Macro studio detail of KF—01 Forest anodized 6063 aluminium top chamfer, uniform Charcoal PBT keycaps, and 48-tooth diamond-knurled rotary encoder',
-    variants: [
-      {
-        width: 960,
-        height: 720,
-        avif: `${BASE}/avif/A04a-engineering-macro-960w.avif`,
-        webp: `${BASE}/webp/A04a-engineering-macro-960w.webp`,
-      },
-      {
-        width: 1600,
-        height: 1200,
-        avif: `${BASE}/avif/A04a-engineering-macro-1600w.avif`,
-        webp: `${BASE}/webp/A04a-engineering-macro-1600w.webp`,
-      },
-    ],
-    fallbackSrc: `${BASE}/webp/A04a-engineering-macro-960w.webp`,
-  },
-  A04b: {
-    shotId: 'A04b',
-    intrinsicWidth: 1200,
-    intrinsicHeight: 675,
-    defaultAlt:
-      'Orthographic side profile render of KF—01 showing the 6.5 degree typing incline, sculpted Charcoal PBT keycap rows, and knurled rotary encoder',
-    variants: [
-      {
-        width: 1200,
-        height: 675,
-        avif: `${BASE}/avif/A04b-side-profile-1200w.avif`,
-        webp: `${BASE}/webp/A04b-side-profile-1200w.webp`,
-      },
-      {
-        width: 1920,
-        height: 1080,
-        avif: `${BASE}/avif/A04b-side-profile-1920w.avif`,
-        webp: `${BASE}/webp/A04b-side-profile-1920w.webp`,
-      },
-    ],
-    fallbackSrc: `${BASE}/webp/A04b-side-profile-1200w.webp`,
-  },
-  A04c: {
-    shotId: 'A04c',
-    intrinsicWidth: 960,
-    intrinsicHeight: 720,
-    defaultAlt:
-      'Macro view of the centered recessed rear USB-C daughterboard port housed inside the Forest anodized 6063 aluminium enclosure wall',
-    variants: [
-      {
-        width: 960,
-        height: 720,
-        avif: `${BASE}/avif/A04c-rear-usbc-960w.avif`,
-        webp: `${BASE}/webp/A04c-rear-usbc-960w.webp`,
-      },
-      {
-        width: 1600,
-        height: 1200,
-        avif: `${BASE}/avif/A04c-rear-usbc-1600w.avif`,
-        webp: `${BASE}/webp/A04c-rear-usbc-1600w.webp`,
-      },
-    ],
-    fallbackSrc: `${BASE}/webp/A04c-rear-usbc-960w.webp`,
   },
   A05: {
     shotId: 'A05',
@@ -307,94 +206,6 @@ export const KF003B_ASSETS: Record<ShotId, ProductionAsset> = {
     ],
     fallbackSrc: `${BASE}/webp/A06c-switch-silent50-960w.webp`,
   },
-  A07a: {
-    shotId: 'A07a',
-    intrinsicWidth: 960,
-    intrinsicHeight: 600,
-    defaultAlt:
-      'Extreme macro surface study of bead-blasted Forest anodized 6063 aluminium bezel chamfer alongside the machined diamond-knurled encoder',
-    variants: [
-      {
-        width: 960,
-        height: 600,
-        avif: `${BASE}/avif/A07a-mat-aluminium-960w.avif`,
-        webp: `${BASE}/webp/A07a-mat-aluminium-960w.webp`,
-      },
-      {
-        width: 1600,
-        height: 1000,
-        avif: `${BASE}/avif/A07a-mat-aluminium-1600w.avif`,
-        webp: `${BASE}/webp/A07a-mat-aluminium-1600w.webp`,
-      },
-    ],
-    fallbackSrc: `${BASE}/webp/A07a-mat-aluminium-960w.webp`,
-  },
-  A07b: {
-    shotId: 'A07b',
-    intrinsicWidth: 960,
-    intrinsicHeight: 600,
-    defaultAlt:
-      'Close-up of the recessed directional brushed solid brass internal weight with dark engraving nested inside the Forest lower chassis pocket',
-    variants: [
-      {
-        width: 960,
-        height: 600,
-        avif: `${BASE}/avif/A07b-mat-brass-weight-960w.avif`,
-        webp: `${BASE}/webp/A07b-mat-brass-weight-960w.webp`,
-      },
-      {
-        width: 1600,
-        height: 1000,
-        avif: `${BASE}/avif/A07b-mat-brass-weight-1600w.avif`,
-        webp: `${BASE}/webp/A07b-mat-brass-weight-1600w.webp`,
-      },
-    ],
-    fallbackSrc: `${BASE}/webp/A07b-mat-brass-weight-960w.webp`,
-  },
-  A07c: {
-    shotId: 'A07c',
-    intrinsicWidth: 960,
-    intrinsicHeight: 600,
-    defaultAlt:
-      'Macro study of uniform sculpted Charcoal PBT keycaps showing fine matte micro-grain and subtle off-white legends',
-    variants: [
-      {
-        width: 960,
-        height: 600,
-        avif: `${BASE}/avif/A07c-mat-charcoal-pbt-960w.avif`,
-        webp: `${BASE}/webp/A07c-mat-charcoal-pbt-960w.webp`,
-      },
-      {
-        width: 1600,
-        height: 1000,
-        avif: `${BASE}/avif/A07c-mat-charcoal-pbt-1600w.avif`,
-        webp: `${BASE}/webp/A07c-mat-charcoal-pbt-1600w.webp`,
-      },
-    ],
-    fallbackSrc: `${BASE}/webp/A07c-mat-charcoal-pbt-960w.webp`,
-  },
-  A07d: {
-    shotId: 'A07d',
-    intrinsicWidth: 960,
-    intrinsicHeight: 600,
-    defaultAlt:
-      'Detailed cutaway study of the internal silicone gaskets, open-cell Poron acoustic damper, switch plate, and matte-black FR4 PCB assembly',
-    variants: [
-      {
-        width: 960,
-        height: 600,
-        avif: `${BASE}/avif/A07d-mat-acoustic-stack-960w.avif`,
-        webp: `${BASE}/webp/A07d-mat-acoustic-stack-960w.webp`,
-      },
-      {
-        width: 1600,
-        height: 1000,
-        avif: `${BASE}/avif/A07d-mat-acoustic-stack-1600w.avif`,
-        webp: `${BASE}/webp/A07d-mat-acoustic-stack-1600w.webp`,
-      },
-    ],
-    fallbackSrc: `${BASE}/webp/A07d-mat-acoustic-stack-960w.webp`,
-  },
   A08: {
     shotId: 'A08',
     intrinsicWidth: 1200,
@@ -482,57 +293,6 @@ export const KF003B_ASSETS: Record<ShotId, ProductionAsset> = {
       },
     ],
     fallbackSrc: `${BASE}/webp/B03-fallback-titanium-1200w.webp`,
-  },
-  H02: {
-    shotId: 'H02',
-    intrinsicWidth: 1600,
-    intrinsicHeight: 1060,
-    defaultAlt:
-      'KEYFORM KF—01 with a Forest aluminium enclosure, Charcoal keycaps and a knurled rotary dial.',
-    variants: mkVariants(ART_002A_BASE, 'H02-mobile-hero', [
-      [800, 530],
-      [1280, 848],
-      [1600, 1060],
-    ]),
-    fallbackSrc: `${ART_002A_BASE}/webp/H02-mobile-hero-800w.webp`,
-  },
-  C02: {
-    shotId: 'C02',
-    intrinsicWidth: 2560,
-    intrinsicHeight: 1400,
-    defaultAlt:
-      'Close-up of the KF—01 diamond-knurled encoder, Charcoal keycaps and chamfered Forest aluminium enclosure.',
-    variants: mkVariants(ART_002A_BASE, 'C02-desktop-closing', [
-      [1280, 700],
-      [1600, 875],
-      [2560, 1400],
-    ]),
-    fallbackSrc: `${ART_002A_BASE}/webp/C02-desktop-closing-1280w.webp`,
-  },
-  C02Mobile: {
-    shotId: 'C02Mobile',
-    intrinsicWidth: 1520,
-    intrinsicHeight: 1700,
-    defaultAlt:
-      'Close-up of the KF—01 diamond-knurled encoder, Charcoal keycaps and chamfered Forest aluminium enclosure.',
-    variants: mkVariants(ART_002A_BASE, 'C02-mobile-closing', [
-      [800, 895],
-      [1200, 1342],
-      [1520, 1700],
-    ]),
-    fallbackSrc: `${ART_002A_BASE}/webp/C02-mobile-closing-800w.webp`,
-  },
-  OR01: {
-    shotId: 'OR01',
-    intrinsicWidth: 2560,
-    intrinsicHeight: 1440,
-    defaultAlt: 'Illustrative KF—01 concept render in Forest aluminium and Charcoal PBT. Layout and legends differ from the canonical model.',
-    variants: mkVariants(OWNER_BASE, 'OR01-provisional-desktop-hero', [
-      [960, 540],
-      [1600, 900],
-      [2560, 1440],
-    ]),
-    fallbackSrc: `${OWNER_BASE}/webp/OR01-provisional-desktop-hero-1600w.webp`,
   },
   OR04: {
     shotId: 'OR04',
