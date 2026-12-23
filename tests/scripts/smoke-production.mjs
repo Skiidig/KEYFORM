@@ -542,7 +542,7 @@ try {
 
   const summary = { url: url.href, viewports, fallback, interactive, reducedMotion, consoleErrors, networkErrors, faultErrors };
   await writeFile(join(out, 'browser.json'), JSON.stringify(summary, null, 2) + '\n');
-  console.log('Verified six responsive viewports, static-first network traces, design system, and Build Studio behavior.');
+  console.log('Verified eight responsive viewports, static-first network traces, design system, and Build Studio behavior.');
   console.log('Hero / all initial image transfer in bytes (CDP wire counts):');
   console.table(Object.fromEntries(Object.entries(viewports).map(([name, {heroTransfer, imageTransfer}]) => [name, {heroTransfer, imageTransfer}])));
 } finally {
