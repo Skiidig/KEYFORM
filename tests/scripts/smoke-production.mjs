@@ -188,6 +188,7 @@ try {
     ['desktop-1440', 1440, 900, 1, false], ['desktop-1024', 1024, 768, 1, false], ['tablet-768', 768, 1024, 2, true],
     ['mobile-440', 440, 956, 2, true], ['mobile-390', 390, 844, 2, true],
     ['mobile-320', 320, 568, 2, true],
+    ['ultrawide-3440', 3440, 1440, 1, false], ['mobile-375', 375, 667, 2, true],
   ];
   const device = ([, width, height, deviceScaleFactor, mobile]) =>
     send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile });
@@ -272,7 +273,7 @@ try {
     studio.scrollIntoView({ behavior: 'instant' });
     const defaultBuildCode = code();
     const enclosures = {};
-    for (const radio of studio.querySelectorAll('[aria-label="Enclosure finish"] [role="radio"]')) {
+    for (const radio of studio.querySelectorAll('[aria-label="Enclosure finish"] button')) {
       radio.click();
       await frame();
       await image().decode();
@@ -280,7 +281,7 @@ try {
     }
     button(studio, 'Keycaps').click();
     await frame();
-    studio.querySelector('[aria-label="Escape key"] [role="radio"]:nth-of-type(2)').click();
+    studio.querySelector('[aria-label="Escape key"] button:nth-of-type(2)').click();
     await frame();
     const partial = match();
     button(studio, 'Rear').click();
@@ -338,8 +339,99 @@ try {
   assert.deepEqual(consoleErrors, []);
   assert.deepEqual(networkErrors, []);
 
-  // --- Hardening assertions: fallback frames, lazy placeholders, error boundaries ---
+  // --- Hardening assertions: semantics, controls, fallback frames, lazy placeholders, error boundaries ---
   await device(dimensions[0]);
+
+  const pressKey = async (key, code, windowsVirtualKeyCode) => {
+    const text = key === 'Enter' ? '\r' : undefined;
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode, text });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+  };
+
+  // Keyboard & ARIA semantics for SegmentedControl, SwatchSelector, and the Build Studio panel.
+  await navigate();
+  await evaluate(() => document.getElementById('build-studio').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  const a11yInitial = await evaluate(() => {
+    const categoryGroup = document.querySelector('#build-studio [aria-label="Build Studio configuration category"]');
+    const panel = document.getElementById('build-studio-panel');
+    const swatchGroup = document.querySelector('#build-studio [aria-label="Enclosure finish"]');
+    const describe = (el) => ({
+      tag: el.tagName,
+      type: el.getAttribute('type'),
+      pressed: el.getAttribute('aria-pressed'),
+      tabIndex: el.tabIndex,
+    });
+    return {
+      categoryRole: categoryGroup.getAttribute('role'),
+      category: [...categoryGroup.querySelectorAll('button')].map((b) => ({ text: b.textContent.trim(), ...describe(b) })),
+      panelRole: panel?.getAttribute('role'),
+      panelLabel: panel?.getAttribute('aria-label'),
+      swatchRole: swatchGroup.getAttribute('role'),
+      swatches: [...swatchGroup.querySelectorAll('button')].map((b) => ({ text: b.textContent.trim(), ...describe(b) })),
+      legacyRoleCount: document.querySelectorAll('#build-studio [role="tab"], #build-studio [role="tablist"], #build-studio [role="radio"], #build-studio [role="radiogroup"]').length,
+    };
+  });
+  assert.equal(a11yInitial.categoryRole, 'group');
+  assert.deepEqual(a11yInitial.category.map((b) => [b.text, b.tag, b.type, b.pressed, b.tabIndex]), [
+    ['Exterior', 'BUTTON', 'button', 'true', 0],
+    ['Keycaps', 'BUTTON', 'button', 'false', 0],
+    ['Internals', 'BUTTON', 'button', 'false', 0],
+  ]);
+  assert.equal(a11yInitial.panelRole, 'region');
+  assert.equal(a11yInitial.panelLabel, 'Build Studio configuration');
+  assert.equal(a11yInitial.swatchRole, 'group');
+  assert.deepEqual(a11yInitial.swatches.map((b) => [b.tag, b.type, b.pressed, b.tabIndex]), [
+    ['BUTTON', 'button', 'true', 0],
+    ['BUTTON', 'button', 'false', 0],
+    ['BUTTON', 'button', 'false', 0],
+    ['BUTTON', 'button', 'false', 0],
+  ]);
+  assert.equal(a11yInitial.legacyRoleCount, 0);
+  await evaluate(() => document.querySelector('#build-studio [aria-label="Build Studio configuration category"] button').focus());
+  await pressKey('Tab', 'Tab', 9);
+  assert.equal(await evaluate(() => document.activeElement?.textContent?.trim()), 'Keycaps');
+  await pressKey('Enter', 'Enter', 13);
+  const keyboardPanel = await evaluate(() => ({
+    pressed: [...document.querySelectorAll('#build-studio [aria-label="Build Studio configuration category"] button')].map((b) => b.getAttribute('aria-pressed')),
+    panelKeycaps: Boolean(document.querySelector('#build-studio [aria-label="Keycap set (1.5 mm PBT)"]')),
+  }));
+  assert.deepEqual(keyboardPanel.pressed, ['false', 'true', 'false']);
+  assert.ok(keyboardPanel.panelKeycaps);
+  await evaluate(() => {
+    const exterior = [...document.querySelectorAll('#build-studio [aria-label="Build Studio configuration category"] button')].find((b) => b.textContent.trim() === 'Exterior');
+    exterior.focus();
+  });
+  await pressKey('Enter', 'Enter', 13);
+  await evaluate(() => document.querySelector('#build-studio [aria-label="Enclosure finish"] [aria-pressed="true"]').focus());
+  await pressKey('Tab', 'Tab', 9);
+  assert.match(await evaluate(() => document.activeElement?.textContent?.trim()), /Obsidian/);
+  await pressKey('Enter', 'Enter', 13);
+  const keyboardSwatch = await evaluate(() => ({
+    pressed: [...document.querySelectorAll('#build-studio [aria-label="Enclosure finish"] button')].map((b) => b.getAttribute('aria-pressed')),
+    code: document.querySelector('.kf-summary-box__code')?.textContent?.trim(),
+  }));
+  assert.deepEqual(keyboardSwatch.pressed, ['false', 'true', 'false', 'false']);
+  assert.match(keyboardSwatch.code, /OBS/);
+
+  // Clipboard denial falls back to an explicit ready-to-copy status.
+  await navigate();
+  await evaluate(() => document.getElementById('build-studio').scrollIntoView({ behavior: 'instant', block: 'start' }));
+  const clipboardDenied = await evaluate(async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new DOMException('Clipboard denied', 'NotAllowedError')) },
+    });
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: () => false });
+    const button = [...document.querySelectorAll('#build-studio .kf-studio-actions button')].find((b) => b.textContent.trim() === 'Copy Build Summary');
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    return {
+      feedback: document.querySelector('#build-studio .kf-studio-feedback')?.textContent?.trim(),
+      code: document.querySelector('#build-studio .kf-summary-box__code')?.textContent?.trim(),
+    };
+  });
+  assert.match(clipboardDenied.feedback ?? '', /^Build code ready:/);
+  assert.ok(clipboardDenied.feedback?.includes(clipboardDenied.code), JSON.stringify(clipboardDenied));
 
   // Static image 404 renders FallbackFrame instead of failing silently.
   faultPhase = true;

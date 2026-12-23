@@ -24,7 +24,7 @@ export function SwatchSelector<TId extends string = string>({
         <span className="kf-control-group__label">{label}</span>
         {selected && <span className="kf-control-group__selected">{selected.name}</span>}
       </div>
-      <div className="kf-swatch-grid" role="radiogroup" aria-label={ariaLabel ?? label}>
+      <div className="kf-swatch-grid" role="group" aria-label={ariaLabel ?? label}>
         {options.map((option) => {
           const isSelected = option.id === value;
           const swatchStyle: React.CSSProperties = option.secondaryHex
@@ -37,8 +37,7 @@ export function SwatchSelector<TId extends string = string>({
             <button
               key={option.id}
               type="button"
-              role="radio"
-              aria-checked={isSelected}
+              aria-pressed={isSelected}
               className="kf-swatch"
               onClick={() => onChange(option.id)}
             >

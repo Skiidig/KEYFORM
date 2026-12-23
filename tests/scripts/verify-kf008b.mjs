@@ -217,7 +217,7 @@ try {
   assert.match(studioStart.code, /-T58-/);
   assert.equal(studioStart.code, studioStart.closing);
   await capture('build-studio-desktop-auto');
-  await click('[aria-label="Enclosure finish"] [role="radio"]:last-child');
+  await click('[aria-label="Enclosure finish"] button:last-child');
   await scroll(anatomy);
   await expectMode(anatomy, live);
   assert.equal(await evaluate(() => document.getElementById('kf-anatomy-layer').selectedIndex), 3);

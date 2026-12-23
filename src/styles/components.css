@@ -468,7 +468,7 @@
   color: var(--env-fg);
 }
 
-.kf-segmented__btn[aria-selected='true'] {
+.kf-segmented__btn[aria-pressed='true'] {
   background: var(--kf-forest);
   color: var(--kf-porcelain);
 }
@@ -486,7 +486,7 @@
   color: var(--kf-chalk);
 }
 
-.env-after-hours .kf-segmented__btn[aria-selected='true'] {
+.env-after-hours .kf-segmented__btn[aria-pressed='true'] {
   background: var(--kf-forest);
   color: var(--kf-chalk);
   border-color: var(--kf-forest-border-dark);

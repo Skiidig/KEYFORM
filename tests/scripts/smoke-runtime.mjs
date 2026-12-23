@@ -132,7 +132,7 @@ try {
   assert.equal((await stats()).draws, 0);
   assert.ok(await evaluate(() => Boolean(document.querySelector('[data-kf-viewport="build-studio"] picture'))));
   await evaluate(() => {
-    document.querySelector('[aria-label="Enclosure finish"] [role="radio"]:last-child').click();
+    document.querySelector('[aria-label="Enclosure finish"] button:last-child').click();
     runtimeProbe.hold = '';
     runtimeProbe.resume();
   });

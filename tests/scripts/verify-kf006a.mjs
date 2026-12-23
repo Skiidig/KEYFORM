@@ -224,7 +224,7 @@ try {
   const clickRadio = (groupLabel, optionName) =>
     evaluate(
       ({ g, o }) => {
-        const radio = [...document.querySelectorAll(`#build-studio [aria-label="${g}"] [role="radio"]`)]
+        const radio = [...document.querySelectorAll(`#build-studio [aria-label="${g}"] button`)]
           .find((el) => el.textContent.trim().includes(o));
         if (!radio) throw new Error(`Missing radio ${g} / ${o}`);
         radio.click();
@@ -319,14 +319,14 @@ try {
   await clickRadio('Keycap set (1.5 mm PBT)', 'Porcelain PBT');
   await captureStudio('02-forest-porcelain.png');
   const porcelainMatchedChip = await evaluate(() =>
-    getComputedStyle(document.querySelector('#build-studio [aria-label="Escape key"] [role="radio"] .kf-swatch__chip')).backgroundColor,
+    getComputedStyle(document.querySelector('#build-studio [aria-label="Escape key"] button .kf-swatch__chip')).backgroundColor,
   );
 
   // Two-Tone Slate
   await clickRadio('Keycap set (1.5 mm PBT)', 'Two-Tone Slate');
   await captureStudio('03-forest-twotone-slate.png');
   const slateMatchedChip = await evaluate(() =>
-    getComputedStyle(document.querySelector('#build-studio [aria-label="Escape key"] [role="radio"] .kf-swatch__chip')).backgroundColor,
+    getComputedStyle(document.querySelector('#build-studio [aria-label="Escape key"] button .kf-swatch__chip')).backgroundColor,
   );
 
   // Enclosure + keycap combinations

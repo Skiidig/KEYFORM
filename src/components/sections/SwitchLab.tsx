@@ -234,7 +234,8 @@ export const SwitchLab: React.FC<SwitchLabProps> = ({
             <div
               id="kf-switch-panel"
               className="kf-switch-lab__panel"
-              role="tabpanel"
+              role="region"
+              aria-label="Switch details"
               aria-live="polite"
             >
               <div className="kf-switch-lab__panel-top">

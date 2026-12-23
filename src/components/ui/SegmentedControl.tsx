@@ -17,15 +17,14 @@ export function SegmentedControl<T extends string>({
   onChange,
 }: SegmentedControlProps<T>) {
   return (
-    <div className="kf-segmented" role="tablist" aria-label={ariaLabel}>
+    <div className="kf-segmented" role="group" aria-label={ariaLabel}>
       {options.map((opt) => {
         const selected = opt.id === value;
         return (
           <button
             key={opt.id}
             type="button"
-            role="tab"
-            aria-selected={selected}
+            aria-pressed={selected}
             className="kf-segmented__btn"
             onClick={() => onChange(opt.id)}
           >

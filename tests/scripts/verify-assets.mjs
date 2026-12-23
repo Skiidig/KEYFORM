@@ -181,6 +181,73 @@ let distBytes = 0;
 for (const entry of allDistEntries.filter((entry) => entry.isFile())) {
   distBytes += (await readFile(join(entry.parentPath, entry.name))).length;
 }
+
+// Static metadata, robots, and deployment header contract.
+const meta = {};
+for (const tag of html.match(/<meta\b[^>]*>/g) ?? []) {
+  const key = /(?:property|name)="([^"]+)"/.exec(tag)?.[1];
+  const content = /content="([^"]*)"/.exec(tag)?.[1];
+  if (key) meta[key] = content;
+}
+assert.match(html, /<link rel="canonical" href="https:\/\/keyform-lake\.vercel\.app\/" \/>/);
+assert.equal(meta['og:url'], 'https://keyform-lake.vercel.app/');
+assert.equal(meta['og:site_name'], 'KEYFORM');
+assert.equal(meta['og:type'], 'website');
+for (const key of ['og:title', 'og:description', 'og:image', 'og:image:width', 'og:image:height', 'og:image:alt']) {
+  assert.ok(meta[key], key);
+}
+assert.match(meta['og:image'], /^https:\/\/keyform-lake\.vercel\.app\/media\/kf-008a\/webp\/.+\.webp$/);
+assert.equal(meta['twitter:card'], 'summary_large_image');
+for (const key of ['twitter:title', 'twitter:description', 'twitter:image']) assert.ok(meta[key], key);
+assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg" \/>/);
+assert.match(await readFile(new URL('favicon.svg', dist), 'utf8'), /<svg\b/);
+
+const vercel = await readJson('vercel.json');
+const sourceMatcher = (source) => {
+  let pattern = '^';
+  for (let i = 0; i < source.length; i++) {
+    const rest = source.slice(i);
+    if (rest.startsWith('\\.')) { pattern += '\\.'; i += 1; continue; }
+    if (rest.startsWith('(.*)')) { pattern += '.*'; i += 3; continue; }
+    if (/^:[A-Za-z]+\*/.test(rest)) { pattern += '.*'; i += rest.match(/^:[A-Za-z]+\*/)[0].length - 1; continue; }
+    pattern += '\\^$+?.()|{}[]*'.includes(source[i]) ? '\\' + source[i] : source[i];
+  }
+  return new RegExp(pattern + '$');
+};
+const effectiveHeaders = (path) => {
+  const result = {};
+  for (const rule of vercel.headers) {
+    if (!sourceMatcher(rule.source).test(path)) continue;
+    for (const { key, value } of rule.headers) result[key.toLowerCase()] = value;
+  }
+  return result;
+};
+for (const path of [
+  '/media/kf-008a/avif/OR13-desktop-hero-1600w.avif',
+  '/media/kf-008a/webp/OR13-desktop-hero-1600w.webp',
+  '/media/kf003b/avif/A03-form-function-forest-1200w.avif',
+  '/media/kf003b/webp/A03-form-function-forest-1200w.webp',
+  '/media/kf-art-002a/avif/H02-mobile-hero-800w.avif',
+  '/media/kf-art-002a/webp/H02-mobile-hero-800w.webp',
+]) {
+  assert.equal(effectiveHeaders(path)['cache-control'], 'public, max-age=31536000, immutable', path);
+}
+for (const path of ['/', '/index.html', '/favicon.svg', '/robots.txt', '/media/kf003b/webp/A03-form-function-forest-1200w.webp']) {
+  assert.equal(effectiveHeaders(path)['x-content-type-options'], 'nosniff', path);
+  assert.equal(effectiveHeaders(path)['referrer-policy'], 'strict-origin-when-cross-origin', path);
+}
+for (const rule of vercel.headers) {
+  assert.ok(rule.headers.every(({ key }) => key.toLowerCase() !== 'content-security-policy'), 'CSP header must not be added');
+}
+
+const robots = await readFile(new URL('public/robots.txt', root), 'utf8');
+assert.equal(robots.replace(/\r\n/g, '\n').trim(), 'User-agent: *\nAllow: /');
+const robotsDist = await readFile(new URL('robots.txt', dist), 'utf8');
+assert.equal(robotsDist.replace(/\r\n/g, '\n').trim(), 'User-agent: *\nAllow: /');
+const robotsResponse = await fetch(new URL('robots.txt', base), { redirect: 'error' });
+assert.equal(robotsResponse.status, 200);
+assert.equal((await robotsResponse.text()).replace(/\r\n/g, '\n').trim(), 'User-agent: *\nAllow: /');
+
 const evidence = {
   manifestURL: manifestURL.href,
   verifiedAssets: files.size,

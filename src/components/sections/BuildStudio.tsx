@@ -135,7 +135,7 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ config, onChangeConfig
       document.body.appendChild(textarea);
       textarea.select();
       try {
-        document.execCommand('copy');
+        if (!document.execCommand('copy')) throw new Error('Clipboard copy blocked');
         setCopyFeedback(`Copied ${buildCode} build summary.`);
       } catch {
         setCopyFeedback(`Build code ready: ${buildCode}`);
@@ -246,7 +246,12 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ config, onChangeConfig
                 />
               </div>
 
-              <div className="kf-studio-panel__body" role="tabpanel">
+              <div
+                id="build-studio-panel"
+                className="kf-studio-panel__body"
+                role="region"
+                aria-label="Build Studio configuration"
+              >
                 {activeCategory === 'exterior' && (
                   <>
                     <SwatchSelector
