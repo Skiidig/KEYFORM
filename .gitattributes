@@ -3,3 +3,4 @@
 
 # Production JSON digests must be stable across checkouts.
 public/assets/kf01/**/*.json text eol=lf
+public/audio/**/*.json text eol=lf
