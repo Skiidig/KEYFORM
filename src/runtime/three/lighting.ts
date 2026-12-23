@@ -122,14 +122,13 @@ export interface StudioLights {
   fill: THREE.DirectionalLight;
   rim: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
-  setShadows(enabled: boolean, mapSize: number): void;
   configureForHeroSwitch(isHero: boolean): void;
   applyProfile(profileId: StudioProfileId, isHero: boolean): void;
 }
 
+// Contact-shadow-only rig: StudioGroundSystem renders the analytical/cached contact shadow,
+// so the directional lights intentionally cast no shadow maps.
 export function createStudioLights(
-  shadows: boolean,
-  shadowMapSize = 1024,
   initialProfile: StudioProfileId = 'atelier',
 ): StudioLights {
   const group = new THREE.Group();
@@ -141,19 +140,6 @@ export function createStudioLights(
   const key = new THREE.DirectionalLight(0xfffbf5, 1.85);
   key.name = 'KF003C_Key';
   key.position.set(-0.26, 0.58, 0.32);
-  key.castShadow = shadows;
-  key.shadow.mapSize.set(shadowMapSize, shadowMapSize);
-  key.shadow.bias = -0.00035;
-  key.shadow.normalBias = 0.0014;
-  key.shadow.radius = 2.6;
-  const cam = key.shadow.camera;
-  cam.left = -0.25;
-  cam.right = 0.25;
-  cam.top = 0.20;
-  cam.bottom = -0.20;
-  cam.near = 0.05;
-  cam.far = 1.8;
-  cam.updateProjectionMatrix();
 
   const fill = new THREE.DirectionalLight(0xf2f6fa, 0.68);
   fill.name = 'KF003C_Fill';
@@ -186,24 +172,6 @@ export function createStudioLights(
     rim.color.set(rig.rim.color);
     rim.intensity = rig.rim.intensity;
     rim.position.set(...rig.rim.position);
-
-    const c = key.shadow.camera;
-    if (isHero) {
-      c.left = -0.025;
-      c.right = 0.025;
-      c.top = 0.035;
-      c.bottom = -0.02;
-      c.near = 0.005;
-      c.far = 0.25;
-    } else {
-      c.left = -0.26;
-      c.right = 0.26;
-      c.top = 0.22;
-      c.bottom = -0.22;
-      c.near = 0.05;
-      c.far = 1.8;
-    }
-    c.updateProjectionMatrix();
   }
 
   applyProfile(initialProfile, false);
@@ -214,14 +182,6 @@ export function createStudioLights(
     fill,
     rim,
     hemi,
-    setShadows(enabled: boolean, mapSize: number) {
-      key.castShadow = enabled;
-      if (key.shadow.mapSize.x !== mapSize) {
-        key.shadow.mapSize.set(mapSize, mapSize);
-        key.shadow.map?.dispose();
-        key.shadow.map = null;
-      }
-    },
     configureForHeroSwitch(isHero: boolean) {
       applyProfile(activeProfile, isHero);
     },
@@ -230,7 +190,6 @@ export function createStudioLights(
 }
 
 export function disposeStudioLights(lights: StudioLights) {
-  lights.key.shadow.map?.dispose();
   lights.key.dispose();
   lights.fill.dispose();
   lights.rim.dispose();

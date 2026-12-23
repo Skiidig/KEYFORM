@@ -6,7 +6,7 @@ export const initialProbe = (manualOnly = false) => {
     fault: '', hold: '', held: 0, aborted: 0, readyWhileDetached: 0, renderer: '',
     mediaListeners: new Set(), stageObservers: new Set(), holdDecode: false, decoding: false, decodedClosed: 0,
     views: new WeakMap(), contextDraws: new WeakMap(), internalFailures: 0,
-    created: 0, automaticContexts: 0, eligibilityListeners: new Set(),
+    created: 0, automaticContexts: 0, eligibilityListeners: new Set(), fetches: [], decodedBitmaps: [],
   };
   const NativeResizeObserver = window.ResizeObserver;
   window.ResizeObserver = class extends NativeResizeObserver {
@@ -102,6 +102,7 @@ export const initialProbe = (manualOnly = false) => {
   const nativeFetch = window.fetch.bind(window);
   window.fetch = async (input, options) => {
     const href = String(input);
+    probe.fetches.push(href);
     if (probe.hold && href.includes(probe.hold)) {
       probe.held++;
       await new Promise((resolve, reject) => {
@@ -127,12 +128,17 @@ export const initialProbe = (manualOnly = false) => {
   };
   const decode = window.createImageBitmap.bind(window);
   window.createImageBitmap = async (...args) => {
-    if (!probe.holdDecode || args[0]?.size !== 40569) return decode(...args);
-    probe.decoding = true;
-    await new Promise((resolve) => { probe.resumeDecode = resolve; });
+    const hold = probe.holdDecode && args[0]?.size === 40569;
+    if (hold) {
+      probe.decoding = true;
+      await new Promise((resolve) => { probe.resumeDecode = resolve; });
+    }
     const bitmap = await decode(...args);
-    const close = bitmap.close.bind(bitmap);
-    bitmap.close = () => { probe.decodedClosed++; close(); };
+    probe.decodedBitmaps.push(bitmap.width);
+    if (hold) {
+      const close = bitmap.close.bind(bitmap);
+      bitmap.close = () => { probe.decodedClosed++; close(); };
+    }
     return bitmap;
   };
 };

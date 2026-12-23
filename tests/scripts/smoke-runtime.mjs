@@ -388,6 +388,36 @@ try {
   await until(async () => (await stats()).draws > drawsBeforeTouch && (await stats()).raf === 0, 'touch orbit damping settle');
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await capture(stations.studio, 'studio-mobile-active.png');
+  // Resize across the 767px tier threshold re-evaluates quality in place without remounting.
+  const retierBase = await evaluate(() => ({
+    fetches: runtimeProbe.fetches.length,
+    decoded: runtimeProbe.decodedBitmaps.length,
+    created: runtimeProbe.created,
+  }));
+  await send('Emulation.setDeviceMetricsOverride', {width: 768, height: 900, deviceScaleFactor: 2, mobile: true});
+  await until(() => evaluate((start, decodedStart) => {
+    const canvas = document.querySelector('#build-studio .kf-runtime-canvas');
+    return Boolean(canvas)
+      && runtimeProbe.fetches.slice(start).some((url) => /legend-2048\.json/.test(url))
+      && runtimeProbe.decodedBitmaps.slice(decodedStart).includes(2048)
+      && Math.abs(canvas.width - Math.round(canvas.clientWidth * 1.5)) <= 1;
+  }, retierBase.fetches, retierBase.decoded), 'standard tier after 768px resize');
+  assert.equal(await mode(stations.studio), 'interactive-3d');
+  assert.equal(await evaluate(() => runtimeProbe.created), retierBase.created);
+  assert.equal((await stats()).active, 1);
+  await send('Emulation.setDeviceMetricsOverride', {width: 767, height: 900, deviceScaleFactor: 2, mobile: true});
+  await until(() => evaluate((start, decodedStart) => {
+    const canvas = document.querySelector('#build-studio .kf-runtime-canvas');
+    return Boolean(canvas)
+      && runtimeProbe.fetches.slice(start).some((url) => /legend-1024\.json/.test(url))
+      && runtimeProbe.decodedBitmaps.slice(decodedStart).includes(1024)
+      && Math.abs(canvas.width - Math.round(canvas.clientWidth * 1.25)) <= 1;
+  }, retierBase.fetches, retierBase.decoded), 'balanced tier after 767px resize');
+  assert.equal(await mode(stations.studio), 'interactive-3d');
+  assert.equal(await evaluate(() => runtimeProbe.created), retierBase.created);
+  assert.equal((await stats()).active, 1);
+  await until(async () => (await stats()).raf === 0, 'resize retier settles');
+  passed('resize across the 767px threshold re-tiers DPR and legend atlas in place');
   await toggle(stations.studio);
   await expectMode(stations.studio, 'static-fallback');
   assert.equal((await stats()).active, 0);

@@ -41,6 +41,7 @@ export class NativeStage {
   private profile?: StudioProfileId;
   private reduced: boolean;
   private tier: LookdevQualityTier = 'standard';
+  private qualityRevision = 0;
   private syncingControls = false;
   private orbitSmoothingActive = false;
   private orbitLastFrameMs: number | null = null;
@@ -56,7 +57,8 @@ export class NativeStage {
     this.reduced = lifetime.reducedMotion;
     this.model = new ProductionScene(assets.manifest, assets);
     this.ground = new StudioGroundSystem('atelier');
-    this.lights = createStudioLights(false, 1024, 'atelier');
+    // Contact-shadow-only studio rig (StudioGroundSystem); directional lights cast no shadow maps.
+    this.lights = createStudioLights('atelier');
     this.scene.add(this.model.root, this.ground.group, this.lights.group);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.AgXToneMapping;
@@ -77,6 +79,13 @@ export class NativeStage {
     const resize = () => {
       const { clientWidth: width, clientHeight: height } = container;
       if (!width || !height || this.disposed) return;
+      const nextTier = matchMedia('(max-width: 767px)').matches ? 'balanced' : 'standard';
+      if (this.presented && nextTier !== this.tier) {
+        const revision = ++this.qualityRevision;
+        void this.setQuality(nextTier).catch(() => {
+          if (revision === this.qualityRevision && !this.disposed) this.lifetime.fail('asset');
+        });
+      }
       const aspect = width / height;
       const sizeChanged = aspect !== this.aspect || width !== this.width || height !== this.height;
       this.width = width;
